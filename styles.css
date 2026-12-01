@@ -85,3 +85,42 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* LIONBEAT PERFORMANCE visual identity */
+:root{--green:#f20d27;--green2:#c90820;--bg:#080808;--sidebar:#0b0b0c;--panel:#121214;--panel2:#19191c;--border:#2b2b30;--text:#f7f7f8;--muted:#a0a0a6}
+.brand{gap:12px;padding-bottom:34px}
+.brand-mark{width:46px;height:46px;object-fit:contain;border-radius:0;background:#050505;box-shadow:none;padding:2px}
+.brand strong{letter-spacing:2.4px}
+.brand small{letter-spacing:1.6px;color:#e20b24}
+.mobile-brand .brand-mark{width:30px;height:30px;object-fit:contain;background:#050505;border-radius:0;padding:1px}
+.nav-item.active{background:#f20d2714;color:#ff3348;box-shadow:inset 3px 0 #f20d27}
+.nav-item:focus-visible,.btn:focus-visible{outline-color:#f20d27}
+.btn-primary{background:#f20d27;border-color:#f20d27;color:#fff;box-shadow:0 8px 22px #f20d2728}
+.btn-primary:hover{background:#d90922;border-color:#d90922}
+.stat-icon.green,.status-badge.connected{color:#ff4357}
+.timer-pulse{background:#f20d27;box-shadow:0 0 0 6px #f20d2718,0 0 18px #f20d2766}
+.period-pill{border-color:#5b2029;color:#ff6475;background:#f20d2712}
+.sidebar-foot{color:#888}
+.sidebar-foot span{color:#f20d27}
+.report-document{background:#fff;color:#202024}
+.report-brand{background:#080808;color:#fff;padding:22px 24px;border-radius:12px;margin-bottom:26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.report-brand>div:first-child{display:flex;align-items:center;gap:16px}
+.report-brand .report-logo{display:block;width:118px;height:auto;max-height:92px;object-fit:contain}
+.report-brand .report-brand-copy strong{display:block;font:800 21px Manrope;letter-spacing:2px;color:#fff}
+.report-brand .report-brand-copy small{display:block;color:#ff4055;font-size:9px;letter-spacing:1.8px;margin-top:5px}
+.report-month strong{color:#fff}
+.report-month p{color:#bdbdc2}
+.report-document h2{color:#111}
+.report-document h3{color:#17171b}
+.report-document table th{background:#151518;color:#fff}
+.report-document table td{color:#242429}
+.report-total{background:#f20d27;color:#fff;border-radius:8px;padding:14px 18px}
+.report-summary>div{border:1px solid #e4e4e7;background:#fafafa;border-radius:10px}
+.report-summary small{color:#666}
+.report-summary strong{color:#17171b}
+.report-signature>div{border-top:1px solid #999;color:#555}
+@media print{
+ .report-brand{background:#080808!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .report-total,.report-document table th{background:#f20d27!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
