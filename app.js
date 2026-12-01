@@ -137,7 +137,7 @@
     }
     syncInProgress=true;const btn=$("#connectBtn");btn.disabled=true;btn.textContent="Sincronizando…";
     try{
-      const result=await api("sync",{data:{records:state.records,services:state.services,profile:state.profile,expectedRevision:state.syncRevision}});
+      const syncRecords=state.records.map(record=>record.billingType==="fixed"?{...record,start:"",end:""}:record);const result=await api("sync",{data:{records:syncRecords,services:state.services,profile:state.profile,expectedRevision:state.syncRevision}});
       if(!result.data||!Number.isInteger(result.data.revision)||result.data.revision<0)throw new Error("La respuesta de Google Sheets no contiene una revisión válida. No se ha confirmado la sincronización.");
       state.syncRevision=result.data.revision;
       state.connected=true;persist();renderAll();if(showMessage)toast("Google Sheets sincronizado correctamente.");
