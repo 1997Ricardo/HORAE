@@ -345,3 +345,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .report-document .report-table-scroll{overflow:visible!important;border:0!important}
  .report-document .report-table-scroll table{width:100%!important;min-width:0!important}
 }
+
+/* Fused HORAE × LIONBEAT mobile brand mark */
+.mobile-brand .brand-mark{width:34px;height:34px;object-fit:cover;border-radius:8px;background:#050505;padding:0;flex:0 0 auto}
