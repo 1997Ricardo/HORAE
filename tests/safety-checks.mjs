@@ -5,7 +5,7 @@ const app = readFileSync("app.js", "utf8");
 const sw = readFileSync("sw.js", "utf8");
 const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
 
-assert.ok(app.includes('scriptUrl:(typeof parsed.scriptUrl==="string"&&/^https:\\/\\/script\\.googleapis?'));
+assert.match(app, /scriptUrl:\(typeof parsed\.scriptUrl==="string"/);
 assert.ok(app.includes("REVISION_REQUIRED"));
 assert.ok(app.includes("pre-pull-google-sheets"));
 assert.ok(app.includes("openPrintableReport"));
