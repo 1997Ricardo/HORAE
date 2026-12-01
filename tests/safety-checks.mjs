@@ -13,4 +13,5 @@ assert.ok(app.includes("navigator.standalone===true"));
 assert.ok(sw.includes('const CACHE_NAME = `${CACHE_PREFIX}v6`;'));
 assert.ok(vercel.headers.some((entry) => entry.source === "/sw.js"));
 assert.ok(vercel.headers.some((entry) => entry.source === "/index.html"));
+assert.ok(vercel.headers.some((entry) => entry.source === "/"));
 console.log("HORAE safety and PWA regression checks passed.");
