@@ -85,3 +85,183 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* LIONBEAT PERFORMANCE visual identity */
+:root{--green:#f20d27;--green2:#c90820;--bg:#080808;--sidebar:#0b0b0c;--panel:#121214;--panel2:#19191c;--border:#2b2b30;--text:#f7f7f8;--muted:#a0a0a6}
+.brand{gap:12px;padding-bottom:34px}
+.brand-mark{width:46px;height:46px;object-fit:contain;border-radius:0;background:#050505;box-shadow:none;padding:2px}
+.brand strong{letter-spacing:2.4px}
+.brand small{letter-spacing:1.6px;color:#e20b24}
+.mobile-brand .brand-mark{width:30px;height:30px;object-fit:contain;background:#050505;border-radius:0;padding:1px}
+.nav-item.active{background:#f20d2714;color:#ff3348;box-shadow:inset 3px 0 #f20d27}
+.nav-item:focus-visible,.btn:focus-visible{outline-color:#f20d27}
+.btn-primary{background:#f20d27;border-color:#f20d27;color:#fff;box-shadow:0 8px 22px #f20d2728}
+.btn-primary:hover{background:#d90922;border-color:#d90922}
+.stat-icon.green,.status-badge.connected{color:#ff4357}
+.timer-pulse{background:#f20d27;box-shadow:0 0 0 6px #f20d2718,0 0 18px #f20d2766}
+.period-pill{border-color:#5b2029;color:#ff6475;background:#f20d2712}
+.sidebar-foot{color:#888}
+.sidebar-foot span{color:#f20d27}
+.report-document{background:#fff;color:#202024}
+.report-brand{background:#080808;color:#fff;padding:22px 24px;border-radius:12px;margin-bottom:26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.report-brand>div:first-child{display:flex;align-items:center;gap:16px}
+.report-brand .report-logo{display:block;width:118px;height:auto;max-height:92px;object-fit:contain}
+.report-brand .report-brand-copy strong{display:block;font:800 21px Manrope;letter-spacing:2px;color:#fff}
+.report-brand .report-brand-copy small{display:block;color:#ff4055;font-size:9px;letter-spacing:1.8px;margin-top:5px}
+.report-month strong{color:#fff}
+.report-month p{color:#bdbdc2}
+.report-document h2{color:#111}
+.report-document h3{color:#17171b}
+.report-document table th{background:#151518;color:#fff}
+.report-document table td{color:#242429}
+.report-total{background:#f20d27;color:#fff;border-radius:8px;padding:14px 18px}
+.report-summary>div{border:1px solid #e4e4e7;background:#fafafa;border-radius:10px}
+.report-summary small{color:#666}
+.report-summary strong{color:#17171b}
+.report-signature>div{border-top:1px solid #999;color:#555}
+@media print{
+ .report-brand{background:#080808!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .report-total,.report-document table th{background:#f20d27!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+
+/* Final polish — LIONBEAT monthly report header */
+.report-document .report-brand{
+  min-height:142px;
+  align-items:center;
+  padding:18px 24px;
+  margin-bottom:24px;
+  border:0;
+  border-bottom:3px solid #f20d27;
+  border-radius:10px 10px 0 0;
+  background:linear-gradient(112deg,#070707 0%,#111113 72%,#19191c 100%);
+  box-shadow:0 8px 24px #00000012;
+  gap:24px;
+}
+.report-document .report-brand>div:first-child{align-items:center;gap:18px;min-width:0}
+.report-document .report-brand .report-logo{width:126px;max-height:76px;object-fit:contain;flex:0 0 auto}
+.report-document .report-brand .report-brand-copy strong{font-size:23px;letter-spacing:2.4px;line-height:1.05}
+.report-document .report-brand .report-brand-copy small{font-size:9px;letter-spacing:1.65px;line-height:1.5}
+.report-document .report-month{flex:0 0 auto}
+.report-document .report-month strong{display:block;font-size:15px;letter-spacing:.3px}
+.report-document .report-month p{margin:6px 0 0;font-size:10px;color:#b9b9bf}
+@media(max-width:600px){
+ .report-document .report-brand{min-height:112px;padding:14px 15px;gap:10px}
+ .report-document .report-brand>div:first-child{gap:10px}
+ .report-document .report-brand .report-logo{width:82px;max-height:55px}
+ .report-document .report-brand .report-brand-copy strong{font-size:17px}
+ .report-document .report-brand .report-brand-copy small{font-size:7px;letter-spacing:1px}
+ .report-document .report-month strong{font-size:11px}
+ .report-document .report-month p{font-size:8px}
+}
+@media print{
+ .report-document .report-brand{border-bottom:3px solid #f20d27!important;background:#080808!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+
+/* HORAE report — refined editorial layout */
+.report-document{
+  background:#fff!important;color:#20242a!important;
+  max-width:900px;padding:34px 38px;
+  font-family:Arial,Helvetica,sans-serif;
+}
+.report-document .report-brand{
+  min-height:118px!important;
+  padding:15px 22px!important;
+  margin-bottom:27px!important;
+  border-bottom:3px solid #f20d27!important;
+  border-radius:9px 9px 2px 2px!important;
+  background:#080808!important;
+  box-shadow:none!important;
+}
+.report-document .report-brand>div:first-child{gap:20px!important}
+.report-document .report-brand .report-logo{
+  width:82px!important;height:82px!important;max-height:82px!important;
+  object-fit:contain!important;background:#050505;
+}
+.report-document .report-brand .report-brand-copy strong{
+  font-size:23px!important;letter-spacing:2.6px!important;
+}
+.report-document .report-brand .report-brand-copy small{
+  color:#ff3449!important;font-size:9px!important;letter-spacing:1.55px!important;
+}
+.report-document .report-month strong{font-size:15px!important;color:#fff!important}
+.report-document .report-month p{font-size:10px!important;color:#b9bdc4!important}
+.report-document h2{
+  color:#15171b!important;font-size:23px!important;
+  letter-spacing:-.55px;margin:0 0 9px!important;
+}
+.report-document>p{
+  color:#59616b!important;font-size:11px!important;line-height:1.75!important;
+  margin:0 0 20px!important;
+}
+.report-document>h3{
+  color:#191c22!important;font-size:13px!important;
+  letter-spacing:.1px;margin:25px 0 10px!important;
+}
+.report-document .report-summary{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:11px!important;margin:21px 0 25px!important;
+}
+.report-document .report-summary>div,
+.report-document .report-summary>div:last-child{
+  grid-column:auto!important;
+  background:#f6f7f8!important;border:1px solid #e4e6e9!important;
+  border-radius:8px!important;padding:14px 15px!important;
+  border-top:2px solid #f20d27!important;
+}
+.report-document .report-summary small{
+  color:#68717c!important;font-size:9px!important;
+  text-transform:uppercase;letter-spacing:.55px;
+}
+.report-document .report-summary strong{
+  color:#171a20!important;font-size:21px!important;
+  font-weight:750;margin-top:7px!important;
+}
+.report-document table{
+  width:100%;border-collapse:collapse!important;
+  border:1px solid #e5e7eb;white-space:normal;
+}
+.report-document th{
+  background:#15171b!important;color:#fff!important;
+  padding:11px 9px!important;border:0!important;
+  font-size:8px!important;letter-spacing:1px!important;
+}
+.report-document td{
+  color:#343a43!important;background:#fff!important;
+  padding:10px 9px!important;border:0!important;
+  border-bottom:1px solid #e6e8eb!important;font-size:10px!important;
+}
+.report-document tbody tr:nth-child(even) td{background:#fafbfc!important}
+.report-document td:first-child{font-weight:700;color:#20242a!important}
+.report-document .report-total{
+  background:#f6f7f8!important;color:#15171b!important;
+  border-left:3px solid #f20d27;padding:15px 17px!important;
+  border-radius:0 7px 7px 0;font-size:15px!important;margin-top:17px!important;
+}
+.report-document .report-signature{margin-top:48px!important}
+.report-document .report-signature>div{
+  border-top:1px solid #aeb4bc!important;color:#68717c!important;
+  padding-top:9px!important;font-size:9px!important;
+}
+.report-document>p:last-child{
+  border-top:1px solid #e6e8eb;padding-top:12px;margin-top:28px!important;
+  color:#7b838d!important;font-size:8px!important;
+}
+@media(max-width:600px){
+ .report-document{padding:18px!important}
+ .report-document .report-brand{min-height:98px!important;padding:10px 12px!important}
+ .report-document .report-brand .report-logo{width:64px!important;height:64px!important}
+ .report-document .report-brand .report-brand-copy strong{font-size:17px!important}
+ .report-document .report-brand .report-brand-copy small{font-size:7px!important}
+ .report-document .report-summary{grid-template-columns:1fr 1fr!important}
+ .report-document .report-summary>div:last-child{grid-column:1/-1!important}
+}
+@media print{
+ .report-document{padding:0!important;max-width:none!important}
+ .report-document .report-brand{background:#080808!important;border-bottom:3px solid #f20d27!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .report-document .report-summary>div{background:#f6f7f8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .report-document th{background:#15171b!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .report-document tbody tr:nth-child(even) td{background:#fafbfc!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

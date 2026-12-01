@@ -24,7 +24,7 @@
   function loadState(){
     try {
       const raw=localStorage.getItem(STORE_KEY);
-      if(raw){const parsed=JSON.parse(raw);return {records:Array.isArray(parsed.records)?parsed.records:[],services:Array.isArray(parsed.services)?parsed.services:DEFAULT_SERVICES,profile:parsed.profile||{name:"",company:""},scriptUrl:(parsed.scriptUrl&&parsed.scriptUrl.startsWith("https://script.google.com/macros/s/")?DEFAULT_SCRIPT_URL:(parsed.scriptUrl||DEFAULT_SCRIPT_URL)),apiToken:parsed.apiToken||"",syncRevision:Number.isInteger(parsed.syncRevision)?parsed.syncRevision:null,timer:parsed.timer||null,connected:Boolean(parsed.connected)};}
+      if(raw){const parsed=JSON.parse(raw);return {records:Array.isArray(parsed.records)?parsed.records:[],services:Array.isArray(parsed.services)?parsed.services:DEFAULT_SERVICES,profile:parsed.profile||{name:"",company:""},scriptUrl:(typeof parsed.scriptUrl==="string"&&/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(parsed.scriptUrl.trim())?parsed.scriptUrl.trim():DEFAULT_SCRIPT_URL),apiToken:parsed.apiToken||"",syncRevision:Number.isInteger(parsed.syncRevision)?parsed.syncRevision:null,timer:parsed.timer||null,connected:Boolean(parsed.connected)};}
     } catch(e){console.warn("No se pudieron leer los datos locales",e);}
     return {records:[],services:DEFAULT_SERVICES.map(x=>({...x})),profile:{name:"",company:""},scriptUrl:DEFAULT_SCRIPT_URL,apiToken:"",syncRevision:null,timer:null,connected:false};
   }
@@ -127,29 +127,52 @@
   let syncTimeout=null,syncInProgress=false;
   function queueSync(){if(!state.connected||!state.scriptUrl)return;clearTimeout(syncTimeout);syncTimeout=setTimeout(()=>{if(syncInProgress){queueSync();return;}syncToCloud(false);},900);}
   async function syncToCloud(showMessage=true){
-    if(syncInProgress)return;
-    if(!state.scriptUrl){if(showMessage)toast("Configura la URL de Apps Script primero.");return;}
+    if(syncInProgress)return false;
+    if(!state.scriptUrl){if(showMessage)toast("Configura la URL de Apps Script primero.");return false;}
+    if(!Number.isInteger(state.syncRevision)||state.syncRevision<0){
+      const error=new Error("Por seguridad, primero descarga los datos de Google Sheets para conocer su revisión. No se enviará ningún dato hasta verificarla.");
+      error.code="REVISION_REQUIRED";
+      if(showMessage)toast(error.message);
+      return false;
+    }
     syncInProgress=true;const btn=$("#connectBtn");btn.disabled=true;btn.textContent="Sincronizando…";
     try{
-      const result=await api("sync",{data:{records:state.records,services:state.services,profile:state.profile,expectedRevision:Number.isInteger(state.syncRevision)?state.syncRevision:0}});
-      if(result.data){state.syncRevision=Number.isInteger(result.data.revision)?result.data.revision:state.syncRevision;persist();}
+      const syncRecords=state.records.map(record=>record.billingType==="fixed"?{...record,start:"",end:""}:record);const result=await api("sync",{data:{records:syncRecords,services:state.services,profile:state.profile,expectedRevision:state.syncRevision}});
+      if(!result.data||!Number.isInteger(result.data.revision)||result.data.revision<0)throw new Error("La respuesta de Google Sheets no contiene una revisión válida. No se ha confirmado la sincronización.");
+      state.syncRevision=result.data.revision;
       state.connected=true;persist();renderAll();if(showMessage)toast("Google Sheets sincronizado correctamente.");
-    }catch(e){state.connected=false;persist();updateConnectionUI(false);if(showMessage)toast(e.code==="CONFLICT"?"Hay cambios más recientes en Sheets. Descarga los datos remotos antes de volver a sincronizar.":(e.message||"No se pudo conectar."));console.error(e);}
+      return true;
+    }catch(e){state.connected=false;persist();updateConnectionUI(false);if(showMessage)toast(e.code==="CONFLICT"?"Hay cambios más recientes en Sheets. Descarga los datos remotos antes de volver a sincronizar.":(e.message||"No se pudo conectar."));console.error(e);return false;}
     finally{syncInProgress=false;btn.disabled=false;btn.textContent="Conectar y sincronizar";}
   }
   async function pullFromCloud(){
     if(syncInProgress){toast("Espera a que termine la sincronización actual.");return;}
-    const nextUrl=$("#scriptUrl").value.trim();if(nextUrl&&nextUrl!==state.scriptUrl){state.syncRevision=null;state.connected=false;}state.scriptUrl=nextUrl;state.apiToken=$("#apiToken").value.trim();persist();
-    if(!state.scriptUrl||!state.apiToken){toast("Configura la URL y el token de seguridad primero.");return;}
-    if(!confirm("Descargar desde Google Sheets reemplazará los datos locales de este dispositivo. Descarga antes una copia JSON si tienes cambios que quieras conservar. ¿Continuar?"))return;
+    const nextUrl=$("#scriptUrl").value.trim();
+    const nextToken=$("#apiToken").value.trim();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(nextUrl)){toast("Pega una URL válida de una aplicación web de Apps Script.");return;}
+    if(!nextToken){toast("Introduce el token de seguridad de HORAE.");return;}
+    const urlChanged=nextUrl!==state.scriptUrl;
+    state.scriptUrl=nextUrl;state.apiToken=nextToken;
+    if(urlChanged){state.syncRevision=null;state.connected=false;}
+    persist();
+    if(!confirm("Se descargarán los datos de Google Sheets. Antes de reemplazar los datos locales, HORAE descargará automáticamente una copia JSON de seguridad. No se modificará ni borrará ninguna hoja de Google Sheets. ¿Continuar?"))return;
     const btn=$("#pullBtn");btn.disabled=true;btn.textContent="Descargando…";
     try{
       const result=await api("pull");
-      state.records=Array.isArray(result.data.records)?result.data.records:[];
-      state.services=Array.isArray(result.data.services)?result.data.services:[];
-      state.profile=result.data.profile||{name:"",company:""};
-      state.syncRevision=Number.isInteger(result.data.revision)?result.data.revision:0;
-      state.connected=true;persist();renderAll();toast("Datos de Google Sheets descargados.");
+      const remote=result&&result.data;
+      if(!remote||!Array.isArray(remote.records)||!Array.isArray(remote.services)||!remote.profile||typeof remote.profile!=="object"||Array.isArray(remote.profile)||!Number.isInteger(remote.revision)||remote.revision<0){
+        throw new Error("La respuesta de Google Sheets está incompleta o no es válida. Se han conservado los datos locales.");
+      }
+      const previous={records:state.records,services:state.services,profile:state.profile,timer:state.timer,syncRevision:state.syncRevision,connected:state.connected};
+      const backup={version:1,reason:"pre-pull-google-sheets",exportedAt:new Date().toISOString(),records:previous.records,services:previous.services,profile:previous.profile,timer:previous.timer||null};
+      downloadBlob(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),`horae-respaldo-antes-de-descarga-${isoDate()}.json`);
+      state.records=remote.records;state.services=remote.services;state.profile=remote.profile;state.syncRevision=remote.revision;state.connected=true;
+      if(!persist()){
+        Object.assign(state,previous);
+        toast("No se pudieron guardar los datos descargados localmente. Se han restaurado los datos anteriores; conserva el respaldo e inténtalo de nuevo.");
+        return;
+      }
+      renderAll();toast("Datos descargados. Se ha generado una copia local de seguridad.");
     }catch(e){toast(e.message||"No se pudieron descargar los datos.");console.error(e);}
     finally{btn.disabled=false;btn.textContent="Descargar desde Sheets";}
   }
@@ -159,11 +182,49 @@
     const rows=list.map(r=>{const s=serviceFor(r.serviceId);return `<tr><td>${fmtDate(r.date)}</td><td>${esc(s.name)}</td><td>${isFixedRecord(r)?"Importe fijo":`${r.start} – ${r.end}`}</td><td>${isFixedRecord(r)?"—":fmtHours(recordMinutes(r))}</td><td>${isFixedRecord(r)?"—":fmtMoney(r.rate)+"/h"}</td><td>${fmtMoney(recordAmount(r))}</td></tr>`;}).join("");
     const serviceTotals=new Map();list.forEach(r=>{const s=serviceFor(r.serviceId),old=serviceTotals.get(r.serviceId)||{name:s.name,minutes:0,total:0};old.minutes+=recordMinutes(r);old.total+=recordAmount(r);serviceTotals.set(r.serviceId,old);});
     const summary=[...serviceTotals.values()].map(s=>`<tr><td>${esc(s.name)}</td><td>${fmtHours(s.minutes)}</td><td>${fmtMoney(s.total)}</td></tr>`).join("");
-    return `<div class="report-document"><div class="report-brand"><div><strong>HORAE</strong><small>CONTROL HORARIO · INFORME MENSUAL</small></div><div class="report-month"><strong>${esc(monthName(key))}</strong><p>Generado el ${fmtDate(isoDate())}</p></div></div><h2>Informe de jornadas</h2><p>Trabajador: <strong>${esc(name||"No especificado")}</strong><br>${company?`Responsable / empresa: <strong>${esc(company)}</strong><br>`:""}Periodo: ${esc(monthName(key))}</p><div class="report-summary"><div><small>Horas registradas</small><strong>${(mins/60).toLocaleString("es-ES",{maximumFractionDigits:2})} h</strong></div><div><small>Jornadas</small><strong>${days}</strong></div><div><small>Importe estimado</small><strong>${fmtMoney(total)}</strong></div></div><h3 style="font-size:14px;margin:28px 0 10px">Detalle de jornadas</h3><table><thead><tr><th>FECHA</th><th>SERVICIO</th><th>HORARIO</th><th>DURACIÓN</th><th>TARIFA</th><th>IMPORTE</th></tr></thead><tbody>${rows||'<tr><td colspan="6">No hay jornadas registradas en este periodo.</td></tr>'}</tbody></table><h3 style="font-size:14px;margin:28px 0 10px">Resumen por servicio</h3><table><thead><tr><th>SERVICIO</th><th>HORAS</th><th>IMPORTE</th></tr></thead><tbody>${summary||'<tr><td colspan="3">Sin actividad</td></tr>'}</tbody></table><div class="report-total">TOTAL DEL MES: ${fmtMoney(total)}</div><div class="report-signature"><div>Firma del trabajador</div><div>Conformidad del responsable</div></div><p style="font-size:9px;margin-top:35px">Documento generado con HORAE. Los importes son estimaciones calculadas a partir de las tarifas configuradas y deben revisarse antes de su validación.</p></div>`;
+    return `<div class="report-document"><div class="report-brand"><div><img class="report-logo" src="./assets/lionbeat-logo.svg" alt="LIONBEAT PERFORMANCE"><div class="report-brand-copy"><strong>HORAE</strong><small>POWERED BY LIONBEAT PERFORMANCE</small></div></div><div class="report-month"><strong>${esc(monthName(key))}</strong><p>Generado el ${fmtDate(isoDate())}</p></div></div><h2>Informe de jornadas</h2><p>Trabajador: <strong>${esc(name||"No especificado")}</strong><br>${company?`Responsable / empresa: <strong>${esc(company)}</strong><br>`:""}Periodo: ${esc(monthName(key))}</p><div class="report-summary"><div><small>Horas registradas</small><strong>${(mins/60).toLocaleString("es-ES",{maximumFractionDigits:2})} h</strong></div><div><small>Jornadas</small><strong>${days}</strong></div><div><small>Importe estimado</small><strong>${fmtMoney(total)}</strong></div></div><h3 style="font-size:14px;margin:28px 0 10px">Detalle de jornadas</h3><table><thead><tr><th>FECHA</th><th>SERVICIO</th><th>HORARIO</th><th>DURACIÓN</th><th>TARIFA</th><th>IMPORTE</th></tr></thead><tbody>${rows||'<tr><td colspan="6">No hay jornadas registradas en este periodo.</td></tr>'}</tbody></table><h3 style="font-size:14px;margin:28px 0 10px">Resumen por servicio</h3><table><thead><tr><th>SERVICIO</th><th>HORAS</th><th>IMPORTE</th></tr></thead><tbody>${summary||'<tr><td colspan="3">Sin actividad</td></tr>'}</tbody></table><div class="report-total">TOTAL DEL MES: ${fmtMoney(total)}</div><div class="report-signature"><div>Firma del trabajador</div><div>Conformidad del responsable</div></div><p style="font-size:9px;margin-top:35px">Documento generado con HORAE. Los importes son estimaciones calculadas a partir de las tarifas configuradas y deben revisarse antes de su validación.</p></div>`;
   }
-  function showReport(){const key=($("#reportMonth").value||activeMonth).trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)){toast("Introduce un mes válido con formato AAAA-MM.");$("#reportMonth").focus();return;}$("#reportPreview").innerHTML=`<div class="report-actions"><button class="btn btn-primary" id="printReport">Imprimir / Guardar como PDF ↗</button></div>`+makeReport(key,$("#reportName").value.trim()||state.profile.name,$("#reportBoss").value.trim()||state.profile.company);$("#printReport")?.addEventListener("click",()=>window.print());$("#reportPreview").scrollIntoView({behavior:"smooth",block:"start"});}
+  function isStandaloneApp(){
+    return Boolean(navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));
+  }
+  function printReport(){
+    const report=$("#reportPreview .report-document");
+    if(!report){toast("Primero genera la vista previa del informe.");return;}
+    if(!isStandaloneApp()){
+      try{window.print();}catch(error){console.error(error);openPrintableReport(report);}
+      return;
+    }
+    openPrintableReport(report);
+  }
+  function openPrintableReport(report){
+    let printWindow=null;
+    try{printWindow=window.open("","_blank");}catch(error){console.warn("No se pudo abrir la ventana de impresión",error);}
+    if(!printWindow){
+      toast("Safari ha bloqueado la ventana de impresión. Abre HORAE en Safari o permite las ventanas emergentes.");
+      try{window.print();}catch(error){console.error(error);}
+      return;
+    }
+    const stylesheet=new URL("./styles.css",location.href).href;
+    const printable=report.outerHTML;
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HORAE · Informe mensual</title><link rel="stylesheet" href="${stylesheet}"><style>
+      html,body{margin:0;padding:0;background:#fff!important;color:#202720!important;font-family:Arial,sans-serif}
+      .report-print-toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#101411;color:#fff;font:14px Arial,sans-serif}
+      .report-print-toolbar button{border:0;border-radius:10px;padding:12px 18px;background:#a5f05c;color:#172013;font-weight:700;font-size:14px}
+      .report-print-shell{padding:24px;background:#fff}
+      .report-document{box-sizing:border-box;width:100%;max-width:900px;min-height:0;margin:0 auto;padding:24px;background:#fff!important;color:#202720!important}
+      .report-document table{width:100%;border-collapse:collapse;page-break-inside:auto}
+      .report-document tr{page-break-inside:avoid;break-inside:avoid}
+      .report-document th,.report-document td{padding:9px 8px;border:0;border-bottom:1px solid #e6e8eb;text-align:left;font-size:10px}
+      .report-document th{background:#15171b!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      @page{size:A4;margin:15mm}
+      @media print{html,body{margin:0!important;padding:0!important}.report-print-toolbar{display:none!important}.report-print-shell{padding:0!important}.report-document{max-width:none!important;padding:0!important;min-height:0!important}.report-document .report-signature{break-inside:avoid;page-break-inside:avoid}}
+    </style></head><body><div class="report-print-toolbar"><span>HORAE · Informe listo para imprimir o guardar como PDF</span><button type="button" onclick="window.print()">Imprimir / Guardar PDF</button></div><main class="report-print-shell">${printable}</main><script>window.addEventListener("load",function(){setTimeout(function(){try{window.focus();window.print();}catch(error){console.error(error);}},450);});<\/script></body></html>`);
+    printWindow.document.close();
+  }
+  function showReport(){const key=($("#reportMonth").value||activeMonth).trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)){toast("Introduce un mes válido con formato AAAA-MM.");$("#reportMonth").focus();return;}$("#reportPreview").innerHTML=`<div class="report-actions"><button class="btn btn-primary" id="printReport">Imprimir / Guardar como PDF ↗</button></div>`+makeReport(key,$("#reportName").value.trim()||state.profile.name,$("#reportBoss").value.trim()||state.profile.company);$("#printReport")?.addEventListener("click",printReport);$("#reportPreview").scrollIntoView({behavior:"smooth",block:"start"});}
   function exportJSON(){const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),records:state.records,services:state.services,profile:state.profile,timer:state.timer||null},null,2)],{type:"application/json"});downloadBlob(blob,`horae-copia-${isoDate()}.json`);}
-  function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+  function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 
   let timerTick = null;
   function elapsedTimerMs(){return state.timer ? Math.max(0, Date.now()-Number(state.timer.startedAt)) : 0;}
@@ -236,10 +297,10 @@
     $("#recordSearch").addEventListener("input",renderRecords);$("#serviceFilter").addEventListener("change",renderRecords);
     $("#exportMonth").addEventListener("click",()=>{setView("reports");$("#reportMonth").value=activeMonth;showReport();});$("#generateReport").addEventListener("click",showReport);
     $("#saveProfile").addEventListener("click",()=>{state.profile={name:$("#settingsName").value.trim(),company:$("#settingsCompany").value.trim()};persist();$("#reportName").value=state.profile.name;$("#reportBoss").value=state.profile.company;queueSync();toast("Perfil guardado");});
-    $("#connectBtn").addEventListener("click",async()=>{const nextUrl=$("#scriptUrl").value.trim();if(nextUrl&&nextUrl!==state.scriptUrl){state.syncRevision=null;state.connected=false;}state.scriptUrl=nextUrl;state.apiToken=$("#apiToken").value.trim();persist();if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(state.scriptUrl)){toast("Pega una URL válida de una aplicación web de Apps Script.");return;}if(!confirm("Vas a iniciar una sincronización desde este dispositivo. Descarga antes una copia de seguridad y comprueba que la hoja de destino es la correcta. La sincronización puede sustituir datos remotos según la configuración del Apps Script. ¿Continuar?"))return;await syncToCloud(true);});
+    $("#connectBtn").addEventListener("click",async()=>{const nextUrl=$("#scriptUrl").value.trim();const nextToken=$("#apiToken").value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(nextUrl)){toast("Pega una URL válida de una aplicación web de Apps Script.");return;}if(!nextToken){toast("Introduce el token de seguridad de HORAE.");return;}if(nextUrl!==state.scriptUrl){state.scriptUrl=nextUrl;state.apiToken=nextToken;state.syncRevision=null;state.connected=false;persist();toast("URL guardada. Para proteger los datos, descarga primero el estado de Sheets y su revisión.");return;}state.scriptUrl=nextUrl;state.apiToken=nextToken;persist();if(!Number.isInteger(state.syncRevision)){toast("Primero pulsa «Descargar desde Sheets». No se enviará ningún dato sin verificar la revisión remota.");return;}if(!confirm("Se enviará la copia local a Google Sheets usando la revisión remota verificada. Descarga una copia de seguridad antes de continuar. ¿La hoja de destino es la correcta?"))return;await syncToCloud(true);});
     $("#disconnectBtn").addEventListener("click",()=>{clearTimeout(syncTimeout);state.connected=false;persist();updateConnectionUI(false);toast("Sincronización pausada. Tus datos locales siguen guardados.");});$("#pullBtn").addEventListener("click",pullFromCloud);
     $("#backupBtn").addEventListener("click",exportJSON);
-    $("#restoreInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.records)||!Array.isArray(data.services))throw new Error("Formato no válido");if(!confirm("Importar la copia reemplazará los registros, servicios y perfil locales actuales. ¿Continuar?"))return;state.records=data.records;state.services=data.services;state.profile=data.profile||{name:"",company:""};state.timer=data.timer||null;state.syncRevision=null;state.connected=false;persist();renderAll();toast("Copia importada correctamente");}catch(err){toast("No se ha podido importar la copia JSON.");}finally{e.target.value="";}});
+    $("#restoreInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.records)||!Array.isArray(data.services))throw new Error("Formato no válido");if(!confirm("Importar la copia reemplazará los registros, servicios y perfil locales actuales. ¿Continuar?"))return;state.records=data.records;state.services=data.services;state.profile=data.profile||{name:"",company:""};state.timer=data.timer||null;state.connected=false;persist();renderAll();toast(Number.isInteger(state.syncRevision)?"Copia importada. La revisión remota se conserva para permitir una sincronización segura.":"Copia importada correctamente. Descarga primero la revisión de Google Sheets antes de sincronizar.");}catch(err){toast("No se ha podido importar la copia JSON.");}finally{e.target.value="";}});
     $("#clearLocalBtn").addEventListener("click",()=>{if(!confirm("Esto eliminará los datos guardados en este dispositivo. ¿Has descargado una copia de seguridad?"))return;localStorage.removeItem(STORE_KEY);state={records:[],services:DEFAULT_SERVICES.map(x=>({...x})),profile:{name:"",company:""},scriptUrl:"",apiToken:"",syncRevision:null,connected:false};persist();renderAll();toast("Datos locales eliminados");});
     $("#installBtn").addEventListener("click",async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$("#installBtn").hidden=true;});
     window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e;$("#installBtn").hidden=false;});
