@@ -124,3 +124,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .report-brand{background:#080808!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .report-total,.report-document table th{background:#f20d27!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+
+/* Final polish — LIONBEAT monthly report header */
+.report-document .report-brand{
+  min-height:142px;
+  align-items:center;
+  padding:18px 24px;
+  margin-bottom:24px;
+  border:0;
+  border-bottom:3px solid #f20d27;
+  border-radius:10px 10px 0 0;
+  background:linear-gradient(112deg,#070707 0%,#111113 72%,#19191c 100%);
+  box-shadow:0 8px 24px #00000012;
+  gap:24px;
+}
+.report-document .report-brand>div:first-child{align-items:center;gap:18px;min-width:0}
+.report-document .report-brand .report-logo{width:126px;max-height:76px;object-fit:contain;flex:0 0 auto}
+.report-document .report-brand .report-brand-copy strong{font-size:23px;letter-spacing:2.4px;line-height:1.05}
+.report-document .report-brand .report-brand-copy small{font-size:9px;letter-spacing:1.65px;line-height:1.5}
+.report-document .report-month{flex:0 0 auto}
+.report-document .report-month strong{display:block;font-size:15px;letter-spacing:.3px}
+.report-document .report-month p{margin:6px 0 0;font-size:10px;color:#b9b9bf}
+@media(max-width:600px){
+ .report-document .report-brand{min-height:112px;padding:14px 15px;gap:10px}
+ .report-document .report-brand>div:first-child{gap:10px}
+ .report-document .report-brand .report-logo{width:82px;max-height:55px}
+ .report-document .report-brand .report-brand-copy strong{font-size:17px}
+ .report-document .report-brand .report-brand-copy small{font-size:7px;letter-spacing:1px}
+ .report-document .report-month strong{font-size:11px}
+ .report-document .report-month p{font-size:8px}
+}
+@media print{
+ .report-document .report-brand{border-bottom:3px solid #f20d27!important;background:#080808!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
