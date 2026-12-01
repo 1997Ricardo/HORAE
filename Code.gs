@@ -259,11 +259,16 @@ function validateSyncData_(data) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(record.date || ''))) {
       throw apiError_('INVALID_DATE', 'Una jornada contiene una fecha no válida.');
     }
-    if (record.start && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(record.start))) {
-      throw apiError_('INVALID_TIME', 'Una jornada contiene una hora de inicio no válida.');
-    }
-    if (record.end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(record.end))) {
-      throw apiError_('INVALID_TIME', 'Una jornada contiene una hora de fin no válida.');
+    // Los servicios de importe fijo no representan un turno horario.
+    // Sus copias antiguas pueden contener "—" en start/end; no deben
+    // rechazarse por no ser horas HH:mm.
+    if (record.billingType !== 'fixed') {
+      if (record.start && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(record.start))) {
+        throw apiError_('INVALID_TIME', 'Una jornada contiene una hora de inicio no válida.');
+      }
+      if (record.end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(record.end))) {
+        throw apiError_('INVALID_TIME', 'Una jornada contiene una hora de fin no válida.');
+      }
     }
 
     optionalNumber_(record.rate, 'Tarifa');
