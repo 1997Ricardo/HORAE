@@ -215,8 +215,8 @@
       .report-document{box-sizing:border-box;width:100%;max-width:900px;min-height:0;margin:0 auto;padding:24px;background:#fff!important;color:#202720!important}
       .report-document table{width:100%;border-collapse:collapse;page-break-inside:auto}
       .report-document tr{page-break-inside:avoid;break-inside:avoid}
-      .report-document th,.report-document td{padding:7px 6px;border:1px solid #dfe5dd;text-align:left;font-size:10px}
-      .report-document th{background:#eaf0e8!important}
+      .report-document th,.report-document td{padding:9px 8px;border:0;border-bottom:1px solid #e6e8eb;text-align:left;font-size:10px}
+      .report-document th{background:#15171b!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       @page{size:A4;margin:15mm}
       @media print{html,body{margin:0!important;padding:0!important}.report-print-toolbar{display:none!important}.report-print-shell{padding:0!important}.report-document{max-width:none!important;padding:0!important;min-height:0!important}.report-document .report-signature{break-inside:avoid;page-break-inside:avoid}}
     </style></head><body><div class="report-print-toolbar"><span>HORAE · Informe listo para imprimir o guardar como PDF</span><button type="button" onclick="window.print()">Imprimir / Guardar PDF</button></div><main class="report-print-shell">${printable}</main><script>window.addEventListener("load",function(){setTimeout(function(){try{window.focus();window.print();}catch(error){console.error(error);}},450);});<\/script></body></html>`);
