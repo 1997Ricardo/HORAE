@@ -7,6 +7,10 @@ const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
 
 assert.match(app, /scriptUrl:\(typeof parsed\.scriptUrl==="string"/);
 assert.ok(app.includes("REVISION_REQUIRED"));
+assert.ok(app.includes('record.billingType==="fixed"?{...record,start:"",end:""}:record'));
+const backend = readFileSync("Code.gs", "utf8");
+assert.ok(backend.includes("if (record.billingType !== 'fixed')"));
+
 assert.ok(app.includes("pre-pull-google-sheets"));
 assert.ok(app.includes("La revisión remota se conserva para permitir una sincronización segura."));
 assert.ok(app.includes("openPrintableReport"));
