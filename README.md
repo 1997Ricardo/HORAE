@@ -45,7 +45,14 @@ El repositorio incluye `Code.gs`, el backend de Google Apps Script. El endpoint 
 
 ### Conectar otro dispositivo
 
-Introduce la misma URL y el mismo token en el segundo dispositivo. Si la hoja ya tiene datos, utiliza primero **Descargar desde Sheets** para obtener la revisión remota antes de realizar cambios.
+Introduce la misma URL y el mismo token en el segundo dispositivo. Antes de enviar datos a una hoja, HORAE exige **Descargar desde Sheets** para obtener la revisión remota. La aplicación no permite una sincronización de escritura si desconoce esa revisión. La descarga genera primero una copia JSON de los datos locales y valida la respuesta antes de sustituirlos. La descarga no modifica Google Sheets.
+
+### Publicación y actualización PWA
+
+- Vercel debe tener conectado este repositorio y desplegar `main` como Production; las ramas y pull requests pueden generar Preview Deployments si la integración está habilitada.
+- `vercel.json` establece cabeceras sin caché para `index.html`, `sw.js`, `app.js`, `styles.css` y el manifest, para evitar que el navegador retenga una versión antigua del shell.
+- El service worker incrementa la caché del shell a `v6` y activa la nueva versión inmediatamente. En iPhone, si la app instalada conserva una versión antigua, ciérrala por completo y vuelve a abrirla con conexión.
+- El workflow de GitHub Actions valida sintaxis, configuración, recursos PWA y controles básicos de seguridad de datos. No sustituye una prueba real de impresión en iOS.
 
 ### Seguridad y recuperación
 
